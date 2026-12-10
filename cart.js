@@ -3,6 +3,15 @@
 // Clave para almacenar el carrito en localStorage
 const CART_STORAGE_KEY = 'dm_parfum_cart';
 
+// Configuración de promoción Navidad
+const CHRISTMAS_PROMO = {
+  enabled: true,
+  discount1: 0.10, // 10% OFF para primer producto o más caro
+  discount2: 0.15, // 15% OFF para segundo producto más barato
+  startDate: '2024-12-01',
+  endDate: '2026-12-31' // Extendido para pruebas
+};
+
 // Inicialización del carrito
 document.addEventListener('DOMContentLoaded', function() {
   initializeCart();
@@ -142,6 +151,72 @@ function getCartCount() {
 function getCartTotal() {
   const cart = getCart();
   return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+}
+
+// Verificar si la promoción de Navidad está activa
+function isChristmasPromoActive() {
+  if (!CHRISTMAS_PROMO.enabled) return false;
+
+  const now = new Date();
+  const startDate = new Date(CHRISTMAS_PROMO.startDate);
+  const endDate = new Date(CHRISTMAS_PROMO.endDate);
+
+  return now >= startDate && now <= endDate;
+}
+
+// Calcular descuentos de Navidad
+function calculateChristmasDiscounts(cart) {
+  if (!isChristmasPromoActive() || cart.length === 0) {
+    return cart.map(item => ({ ...item, discount: 0, discountedPrice: item.price }));
+  }
+
+  // Crear una copia del carrito con descuentos
+  const discountedCart = cart.map(item => ({
+    ...item,
+    discount: CHRISTMAS_PROMO.discount1, // Por defecto 10%
+    discountedPrice: item.price * (1 - CHRISTMAS_PROMO.discount1)
+  }));
+
+  // Si hay 2 o más productos, aplicar 15% al más barato
+  if (discountedCart.length >= 2) {
+    // Encontrar el índice del producto más barato
+    let cheapestIndex = 0;
+    let cheapestPrice = discountedCart[0].price;
+
+    for (let i = 1; i < discountedCart.length; i++) {
+      if (discountedCart[i].price < cheapestPrice) {
+        cheapestPrice = discountedCart[i].price;
+        cheapestIndex = i;
+      }
+    }
+
+    // Aplicar 15% al más barato
+    discountedCart[cheapestIndex].discount = CHRISTMAS_PROMO.discount2;
+    discountedCart[cheapestIndex].discountedPrice = discountedCart[cheapestIndex].price * (1 - CHRISTMAS_PROMO.discount2);
+  }
+
+  return discountedCart;
+}
+
+// Obtener total del carrito con descuentos de Navidad
+function getCartTotalWithDiscount() {
+  const cart = getCart();
+  const discountedCart = calculateChristmasDiscounts(cart);
+
+  return discountedCart.reduce((total, item) => {
+    return total + (item.discountedPrice * item.quantity);
+  }, 0);
+}
+
+// Obtener el total de descuentos aplicados
+function getTotalDiscountAmount() {
+  const cart = getCart();
+  const discountedCart = calculateChristmasDiscounts(cart);
+
+  const originalTotal = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+  const discountedTotal = discountedCart.reduce((total, item) => total + (item.discountedPrice * item.quantity), 0);
+
+  return originalTotal - discountedTotal;
 }
 
 // Verificar si un producto está en el carrito
@@ -458,7 +533,11 @@ window.Cart = {
   exportCart,
   importCart,
   showCartNotification,
-  updateCartCount
+  updateCartCount,
+  isChristmasPromoActive,
+  calculateChristmasDiscounts,
+  getCartTotalWithDiscount,
+  getTotalDiscountAmount
 };
 
 // Inicializar funcionalidades del carrito

@@ -85,6 +85,18 @@
 
       <!-- Carrito con productos -->
       <div id="cart-content" class="cart-content">
+        <!-- Banner Promoción Navidad -->
+        <div class="christmas-promo-banner" id="christmas-promo-banner" style="display: none;">
+          <div class="promo-content">
+            <span class="promo-icon">🎄</span>
+            <div class="promo-text">
+              <h3>Promoción Navidad</h3>
+              <p>10% OFF en todos los perfumes • 15% OFF en el más barato</p>
+            </div>
+            <span class="promo-icon">🎁</span>
+          </div>
+        </div>
+
         <div class="cart-layout">
           <!-- Lista de productos -->
           <div class="cart-items">
@@ -109,6 +121,10 @@
                 <div class="summary-row">
                   <span>Subtotal:</span>
                   <span id="subtotal">$0</span>
+                </div>
+                <div class="summary-row" id="discount-row" style="display: none; color: #4CAF50;">
+                  <span>🎄 Descuento Navidad:</span>
+                  <span id="discount-amount">-$0</span>
                 </div>
                 <div class="summary-row">
                   <span>Envío:</span>
@@ -197,8 +213,83 @@
     </div>
   </footer>
 
-  <script src="script.js?v=5"></script>
-  <script src="cart.js?v=1"></script>
+  <script src="script.js?v=6"></script>
+  <script src="cart.js?v=2"></script>
+  <style>
+    .christmas-promo-banner {
+      background: linear-gradient(135deg, #C9A86C 0%, #8B7355 100%);
+      color: white;
+      padding: 1.5rem;
+      border-radius: var(--border-radius);
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 20px rgba(201, 168, 108, 0.3);
+      animation: slideDown 0.5s ease;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .promo-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .promo-icon {
+      font-size: 2.5rem;
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .promo-text h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+      color: white;
+    }
+
+    .promo-text p {
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.9);
+      margin: 0;
+    }
+
+    .cart-item-price-container {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .discount-badge {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+    }
+  </style>
   <script>
     // Inicialización cuando se carga la página
     document.addEventListener('DOMContentLoaded', function() {
@@ -212,7 +303,12 @@
     // Cargar carrito
     function loadCart() {
       const cart = getCart();
-      
+
+      // Mostrar banner de promoción navideña si está activa
+      if (typeof isChristmasPromoActive === 'function' && isChristmasPromoActive()) {
+        document.getElementById('christmas-promo-banner').style.display = 'block';
+      }
+
       if (cart.length === 0) {
         showEmptyCart();
       } else {
@@ -251,17 +347,40 @@
       cartItem.className = 'cart-item';
       cartItem.setAttribute('data-index', index);
 
+      // Calcular descuento si aplica
+      let discountBadge = '';
+      let displayPrice = item.price;
+      let originalPrice = item.price;
+
+      if (typeof calculateChristmasDiscounts === 'function') {
+        const cart = getCart();
+        const discountedCart = calculateChristmasDiscounts(cart);
+        const discountedItem = discountedCart[index];
+
+        if (discountedItem && discountedItem.discount > 0) {
+          displayPrice = discountedItem.discountedPrice;
+          const discountPercent = Math.round(discountedItem.discount * 100);
+          discountBadge = `<span class="discount-badge" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; margin-left: 8px;">-${discountPercent}% OFF</span>`;
+        }
+      }
+
+      const formattedOriginalPrice = new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        minimumFractionDigits: 0
+      }).format(originalPrice);
+
       const formattedPrice = new Intl.NumberFormat('es-CO', {
         style: 'currency',
         currency: 'COP',
         minimumFractionDigits: 0
-      }).format(item.price);
+      }).format(displayPrice);
 
       const totalPrice = new Intl.NumberFormat('es-CO', {
         style: 'currency',
         currency: 'COP',
         minimumFractionDigits: 0
-      }).format(item.price * item.quantity);
+      }).format(displayPrice * item.quantity);
 
       cartItem.innerHTML = `
         <div class="cart-item-image">
@@ -270,7 +389,10 @@
         <div class="cart-item-info">
           <h3 class="cart-item-name">${item.name}</h3>
           <p class="cart-item-brand">${item.brand}</p>
-          <p class="cart-item-price">${formattedPrice}</p>
+          <div class="cart-item-price-container">
+            ${discountBadge ? `<span class="original-price" style="text-decoration: line-through; color: #999; font-size: 0.85rem; margin-right: 8px;">${formattedOriginalPrice}</span>` : ''}
+            <p class="cart-item-price">${formattedPrice}</p>
+          </div>
         </div>
         <div class="cart-item-quantity">
           <label>Cantidad:</label>
@@ -335,6 +457,17 @@
       const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
       const total = subtotal; // Envío gratis
 
+      // Calcular descuentos de Navidad
+      let discountAmount = 0;
+      let finalTotal = total;
+
+      if (typeof calculateChristmasDiscounts === 'function') {
+        const discountedCart = calculateChristmasDiscounts(cart);
+        const discountedTotal = discountedCart.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
+        discountAmount = total - discountedTotal;
+        finalTotal = discountedTotal;
+      }
+
       const formattedSubtotal = new Intl.NumberFormat('es-CO', {
         style: 'currency',
         currency: 'COP',
@@ -345,10 +478,24 @@
         style: 'currency',
         currency: 'COP',
         minimumFractionDigits: 0
-      }).format(total);
+      }).format(finalTotal);
 
       document.getElementById('subtotal').textContent = formattedSubtotal;
       document.getElementById('total').textContent = formattedTotal;
+
+      // Mostrar descuento si aplica
+      const discountRow = document.getElementById('discount-row');
+      if (discountAmount > 0 && discountRow) {
+        discountRow.style.display = 'flex';
+        const formattedDiscount = new Intl.NumberFormat('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          minimumFractionDigits: 0
+        }).format(discountAmount);
+        document.getElementById('discount-amount').textContent = '-' + formattedDiscount;
+      } else if (discountRow) {
+        discountRow.style.display = 'none';
+      }
     }
 
     // Proceder al checkout
@@ -372,30 +519,64 @@
 
     // Crear mensaje para WhatsApp
     function createWhatsAppMessage(cart) {
-      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      let total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      let discountInfo = '';
+
+      // Calcular descuentos de Navidad
+      if (typeof calculateChristmasDiscounts === 'function') {
+        const discountedCart = calculateChristmasDiscounts(cart);
+        const discountedTotal = discountedCart.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
+        const discountAmount = total - discountedTotal;
+
+        if (discountAmount > 0) {
+          total = discountedTotal;
+          const formattedDiscount = new Intl.NumberFormat('es-CO', {
+            style: 'currency',
+            currency: 'COP',
+            minimumFractionDigits: 0
+          }).format(discountAmount);
+          discountInfo = `\n🎄 *Descuento Navidad: -${formattedDiscount}*\n`;
+        }
+      }
+
       const formattedTotal = new Intl.NumberFormat('es-CO', {
         style: 'currency',
         currency: 'COP',
         minimumFractionDigits: 0
       }).format(total);
 
-      let message = `🛍️ *PEDIDO DM PARFUM*\n\n`;
+      let message = `🎄 *PEDIDO NAVIDAD DM PARFUM*\n\n`;
       message += `Hola! Me gustaría realizar el siguiente pedido:\n\n`;
-      
-      cart.forEach((item, index) => {
+
+      // Usar los precios con descuento si aplica
+      const itemsToDisplay = typeof calculateChristmasDiscounts === 'function'
+        ? calculateChristmasDiscounts(cart)
+        : cart;
+
+      itemsToDisplay.forEach((item, index) => {
         const itemTotal = new Intl.NumberFormat('es-CO', {
           style: 'currency',
           currency: 'COP',
           minimumFractionDigits: 0
-        }).format(item.price * item.quantity);
-        
+        }).format(item.discountedPrice * item.quantity);
+
+        const itemPrice = new Intl.NumberFormat('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          minimumFractionDigits: 0
+        }).format(item.discountedPrice);
+
         message += `${index + 1}. *${item.name}* - ${item.brand}\n`;
         message += `   Cantidad: ${item.quantity}\n`;
-        message += `   Precio unitario: $${item.price.toLocaleString()}\n`;
+        message += `   Precio unitario: ${itemPrice}\n`;
+        if (item.discount > 0) {
+          const discountPercent = Math.round(item.discount * 100);
+          message += `   Descuento: -${discountPercent}%\n`;
+        }
         message += `   Subtotal: ${itemTotal}\n\n`;
       });
-      
-      message += `💰 *TOTAL: ${formattedTotal}*\n\n`;
+
+      message += `💰 *TOTAL: ${formattedTotal}*${discountInfo}\n\n`;
       message += `📦 Envío: Gratis\n`;
       message += `📍 Dirección de entrega: [Por confirmar]\n\n`;
       message += `¡Gracias por elegir Dm Parfum! 🌟`;
