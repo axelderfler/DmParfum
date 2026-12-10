@@ -169,29 +169,44 @@ function calculateChristmasDiscounts(cart) {
     return cart.map(item => ({ ...item, discount: 0, discountedPrice: item.price }));
   }
 
-  // Crear una copia del carrito sin descuentos adicionales (el precio ya tiene 10%)
-  const discountedCart = cart.map(item => ({
-    ...item,
-    discount: 0,
-    discountedPrice: item.price
-  }));
+  // Calcular precio original para cada item (el precio sin el 10% ya aplicado)
+  // Si tiene originalPrice, usar ese. Si no, calcularlo basado en el precio actual
+  const discountedCart = cart.map(item => {
+    let originalPrice = item.price;
 
-  // Si hay 2 o más productos, aplicar 15% adicional al más barato
+    // Si tiene precio original guardado, usarlo
+    if (item.originalPrice) {
+      originalPrice = item.originalPrice;
+    } else if (item.promoPrice && item.promoPrice > 0) {
+      // Si tiene promoPrice, el price actual es el promocional, el original sería mayor
+      // Para simplificar, usamos el price actual y aplicamos descuento
+      originalPrice = item.price;
+    }
+
+    return {
+      ...item,
+      originalPrice: originalPrice,
+      discount: 0.10, // 10% OFF por defecto para todos
+      discountedPrice: originalPrice * 0.90 // 10% OFF sobre el original
+    };
+  });
+
+  // Si hay 2 o más productos, aplicar 15% OFF al más barato (reemplazando el 10%)
   if (discountedCart.length >= 2) {
-    // Encontrar el índice del producto más barato
+    // Encontrar el índice del producto más barato (usando precio original)
     let cheapestIndex = 0;
-    let cheapestPrice = discountedCart[0].price;
+    let cheapestOriginalPrice = discountedCart[0].originalPrice;
 
     for (let i = 1; i < discountedCart.length; i++) {
-      if (discountedCart[i].price < cheapestPrice) {
-        cheapestPrice = discountedCart[i].price;
+      if (discountedCart[i].originalPrice < cheapestOriginalPrice) {
+        cheapestOriginalPrice = discountedCart[i].originalPrice;
         cheapestIndex = i;
       }
     }
 
-    // Aplicar 15% adicional al más barato
-    discountedCart[cheapestIndex].discount = CHRISTMAS_PROMO.extraDiscount;
-    discountedCart[cheapestIndex].discountedPrice = discountedCart[cheapestIndex].price * (1 - CHRISTMAS_PROMO.extraDiscount);
+    // Aplicar 15% OFF al más barato (reemplaza el 10%)
+    discountedCart[cheapestIndex].discount = 0.15;
+    discountedCart[cheapestIndex].discountedPrice = discountedCart[cheapestIndex].originalPrice * 0.85; // 15% OFF sobre el original
   }
 
   return discountedCart;

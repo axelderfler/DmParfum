@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Carrito de Compras | Dm Parfum</title>
   <meta name="description" content="Revisa tu carrito de compras en Dm Parfum y finaliza tu pedido">
+  <meta charset="UTF-8">
   <link rel="stylesheet" href="styles.css?v=7">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="icon" type="image/png" href="img/LogoIGPNG.png">
@@ -91,7 +92,7 @@
             <span class="promo-icon">🎄</span>
             <div class="promo-text">
               <h3>Promoción Navidad</h3>
-              <p>10% OFF en todos los perfumes • 15% OFF adicional en el más barato</p>
+              <p>10% OFF en todos los perfumes • 15% OFF en la 2° unidad</p>
             </div>
             <span class="promo-icon">🎁</span>
           </div>
@@ -123,7 +124,7 @@
                   <span id="subtotal">$0</span>
                 </div>
                 <div class="summary-row" id="discount-row" style="display: none; color: #4CAF50;">
-                  <span>🎄 Descuento adicional (15% más barato):</span>
+                  <span>🎄 Descuento total:</span>
                   <span id="discount-amount">-$0</span>
                 </div>
                 <div class="summary-row">
@@ -214,7 +215,7 @@
   </footer>
 
   <script src="script.js?v=6"></script>
-  <script src="cart.js?v=3"></script>
+  <script src="cart.js?v=4"></script>
   <style>
     .christmas-promo-banner {
       background: linear-gradient(135deg, #C9A86C 0%, #8B7355 100%);
@@ -350,7 +351,8 @@
       // Calcular descuento si aplica
       let discountBadge = '';
       let displayPrice = item.price;
-      let originalPrice = item.price;
+      let showOriginalPrice = false;
+      let baseOriginalPrice = item.price;
 
       if (typeof calculateChristmasDiscounts === 'function') {
         const cart = getCart();
@@ -359,6 +361,8 @@
 
         if (discountedItem && discountedItem.discount > 0) {
           displayPrice = discountedItem.discountedPrice;
+          baseOriginalPrice = discountedItem.originalPrice;
+          showOriginalPrice = true;
           const discountPercent = Math.round(discountedItem.discount * 100);
           discountBadge = `<span class="discount-badge" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; margin-left: 8px;">-${discountPercent}% OFF</span>`;
         }
@@ -368,7 +372,7 @@
         style: 'currency',
         currency: 'COP',
         minimumFractionDigits: 0
-      }).format(originalPrice);
+      }).format(baseOriginalPrice);
 
       const formattedPrice = new Intl.NumberFormat('es-CO', {
         style: 'currency',
@@ -390,8 +394,9 @@
           <h3 class="cart-item-name">${item.name}</h3>
           <p class="cart-item-brand">${item.brand}</p>
           <div class="cart-item-price-container">
-            ${discountBadge ? `<span class="original-price" style="text-decoration: line-through; color: #999; font-size: 0.85rem; margin-right: 8px;">${formattedOriginalPrice}</span>` : ''}
+            ${showOriginalPrice ? `<span class="original-price" style="text-decoration: line-through; color: #999; font-size: 0.85rem; margin-right: 8px;">${formattedOriginalPrice}</span>` : ''}
             <p class="cart-item-price">${formattedPrice}</p>
+            ${discountBadge}
           </div>
         </div>
         <div class="cart-item-quantity">
@@ -454,19 +459,24 @@
 
     // Actualizar resumen del carrito
     function updateCartSummary(cart) {
-      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-      const total = subtotal; // Envío gratis
+      let subtotal = 0;
+      let total = 0;
 
       // Calcular descuentos de Navidad
-      let discountAmount = 0;
-      let finalTotal = total;
-
       if (typeof calculateChristmasDiscounts === 'function') {
         const discountedCart = calculateChristmasDiscounts(cart);
-        const discountedTotal = discountedCart.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
-        discountAmount = total - discountedTotal;
-        finalTotal = discountedTotal;
+
+        // Calcular subtotal usando precios originales
+        subtotal = discountedCart.reduce((sum, item) => sum + (item.originalPrice * item.quantity), 0);
+
+        // Calcular total usando precios con descuento
+        total = discountedCart.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
+      } else {
+        subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        total = subtotal;
       }
+
+      const discountAmount = subtotal - total;
 
       const formattedSubtotal = new Intl.NumberFormat('es-CO', {
         style: 'currency',
@@ -478,7 +488,7 @@
         style: 'currency',
         currency: 'COP',
         minimumFractionDigits: 0
-      }).format(finalTotal);
+      }).format(total);
 
       document.getElementById('subtotal').textContent = formattedSubtotal;
       document.getElementById('total').textContent = formattedTotal;
@@ -535,7 +545,7 @@
             currency: 'COP',
             minimumFractionDigits: 0
           }).format(discountAmount);
-          discountInfo = `\n🎄 *Descuento adicional (15% más barato): -${formattedDiscount}*\n`;
+          discountInfo = `\n🎄 *Descuento total: -${formattedDiscount}*\n`;
         }
       }
 
@@ -547,7 +557,7 @@
 
       let message = `🎄 *PEDIDO NAVIDAD DM PARFUM*\n\n`;
       message += `Hola! Me gustaría realizar el siguiente pedido:\n\n`;
-      message += `*Precios ya incluyen 10% OFF*\n\n`;
+      message += `*Promoción: 10% OFF en todos, 15% OFF en la 2° Unidad*\n\n`;
 
       // Usar los precios con descuento si aplica
       const itemsToDisplay = typeof calculateChristmasDiscounts === 'function'
@@ -567,18 +577,25 @@
           minimumFractionDigits: 0
         }).format(item.discountedPrice);
 
+        const originalPrice = new Intl.NumberFormat('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          minimumFractionDigits: 0
+        }).format(item.originalPrice);
+
         message += `${index + 1}. *${item.name}* - ${item.brand}\n`;
         message += `   Cantidad: ${item.quantity}\n`;
-        message += `   Precio unitario: ${itemPrice}\n`;
+        message += `   Precio original: ${originalPrice}\n`;
+        message += `   Precio con descuento: ${itemPrice}\n`;
         if (item.discount > 0) {
           const discountPercent = Math.round(item.discount * 100);
-          message += `   Descuento adicional: -${discountPercent}%\n`;
+          message += `   Descuento aplicado: -${discountPercent}%\n`;
         }
         message += `   Subtotal: ${itemTotal}\n\n`;
       });
 
       message += `💰 *TOTAL: ${formattedTotal}*${discountInfo}\n\n`;
-      message += `📦 Envío: Gratis\n`;
+      message += `📦 Envío: [Por confirmar]\n`;
       message += `📍 Dirección de entrega: [Por confirmar]\n\n`;
       message += `¡Gracias por elegir Dm Parfum! 🌟`;
 
