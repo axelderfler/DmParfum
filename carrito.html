@@ -91,7 +91,7 @@
             <span class="promo-icon">🎄</span>
             <div class="promo-text">
               <h3>Promoción Navidad</h3>
-              <p>10% OFF en todos los perfumes • 15% OFF en el más barato</p>
+              <p>10% OFF en todos los perfumes • 15% OFF adicional en el más barato</p>
             </div>
             <span class="promo-icon">🎁</span>
           </div>
@@ -123,7 +123,7 @@
                   <span id="subtotal">$0</span>
                 </div>
                 <div class="summary-row" id="discount-row" style="display: none; color: #4CAF50;">
-                  <span>🎄 Descuento Navidad:</span>
+                  <span>🎄 Descuento adicional (15% más barato):</span>
                   <span id="discount-amount">-$0</span>
                 </div>
                 <div class="summary-row">
@@ -214,7 +214,7 @@
   </footer>
 
   <script src="script.js?v=6"></script>
-  <script src="cart.js?v=2"></script>
+  <script src="cart.js?v=3"></script>
   <style>
     .christmas-promo-banner {
       background: linear-gradient(135deg, #C9A86C 0%, #8B7355 100%);
@@ -535,7 +535,7 @@
             currency: 'COP',
             minimumFractionDigits: 0
           }).format(discountAmount);
-          discountInfo = `\n🎄 *Descuento Navidad: -${formattedDiscount}*\n`;
+          discountInfo = `\n🎄 *Descuento adicional (15% más barato): -${formattedDiscount}*\n`;
         }
       }
 
@@ -547,6 +547,7 @@
 
       let message = `🎄 *PEDIDO NAVIDAD DM PARFUM*\n\n`;
       message += `Hola! Me gustaría realizar el siguiente pedido:\n\n`;
+      message += `*Precios ya incluyen 10% OFF*\n\n`;
 
       // Usar los precios con descuento si aplica
       const itemsToDisplay = typeof calculateChristmasDiscounts === 'function'
@@ -571,7 +572,7 @@
         message += `   Precio unitario: ${itemPrice}\n`;
         if (item.discount > 0) {
           const discountPercent = Math.round(item.discount * 100);
-          message += `   Descuento: -${discountPercent}%\n`;
+          message += `   Descuento adicional: -${discountPercent}%\n`;
         }
         message += `   Subtotal: ${itemTotal}\n\n`;
       });

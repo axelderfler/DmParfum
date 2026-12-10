@@ -6,8 +6,7 @@ const CART_STORAGE_KEY = 'dm_parfum_cart';
 // Configuración de promoción Navidad
 const CHRISTMAS_PROMO = {
   enabled: true,
-  discount1: 0.10, // 10% OFF para primer producto o más caro
-  discount2: 0.15, // 15% OFF para segundo producto más barato
+  extraDiscount: 0.15, // 15% OFF adicional al más barato (los productos ya tienen 10% en el precio)
   startDate: '2024-12-01',
   endDate: '2026-12-31' // Extendido para pruebas
 };
@@ -170,14 +169,14 @@ function calculateChristmasDiscounts(cart) {
     return cart.map(item => ({ ...item, discount: 0, discountedPrice: item.price }));
   }
 
-  // Crear una copia del carrito con descuentos
+  // Crear una copia del carrito sin descuentos adicionales (el precio ya tiene 10%)
   const discountedCart = cart.map(item => ({
     ...item,
-    discount: CHRISTMAS_PROMO.discount1, // Por defecto 10%
-    discountedPrice: item.price * (1 - CHRISTMAS_PROMO.discount1)
+    discount: 0,
+    discountedPrice: item.price
   }));
 
-  // Si hay 2 o más productos, aplicar 15% al más barato
+  // Si hay 2 o más productos, aplicar 15% adicional al más barato
   if (discountedCart.length >= 2) {
     // Encontrar el índice del producto más barato
     let cheapestIndex = 0;
@@ -190,9 +189,9 @@ function calculateChristmasDiscounts(cart) {
       }
     }
 
-    // Aplicar 15% al más barato
-    discountedCart[cheapestIndex].discount = CHRISTMAS_PROMO.discount2;
-    discountedCart[cheapestIndex].discountedPrice = discountedCart[cheapestIndex].price * (1 - CHRISTMAS_PROMO.discount2);
+    // Aplicar 15% adicional al más barato
+    discountedCart[cheapestIndex].discount = CHRISTMAS_PROMO.extraDiscount;
+    discountedCart[cheapestIndex].discountedPrice = discountedCart[cheapestIndex].price * (1 - CHRISTMAS_PROMO.extraDiscount);
   }
 
   return discountedCart;
